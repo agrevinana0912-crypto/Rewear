@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -77,7 +78,7 @@
         }
 
         .seller-profile {
-            margin-top: 300px;
+            margin-top: 250px;
             padding: 15px 10px;
             border-top: 1px solid #eee9e3;
             display: flex;
@@ -194,7 +195,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 700px;
+            min-width: 750px;
         }
 
         th {
@@ -209,6 +210,7 @@
             padding: 17px 13px;
             border-bottom: 1px solid #f0ece8;
             font-size: 13px;
+            vertical-align: top;
         }
 
         .empty {
@@ -238,6 +240,40 @@
             font-size: 13px;
         }
 
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-proses {
+            background: #e8f0ff;
+            color: #315c9c;
+        }
+
+        .status-selesai {
+            background: #e5f5e9;
+            color: #277443;
+        }
+
+        .status-dikirim {
+            background: #fff1dc;
+            color: #9a641b;
+        }
+
+        .status-batal {
+            background: #fde8e8;
+            color: #b53d3d;
+        }
+
+        .product-list {
+            line-height: 1.8;
+            color: #65564d;
+        }
+
         @media (max-width: 900px) {
             .sidebar {
                 width: 190px;
@@ -265,6 +301,10 @@
                 flex-direction: column;
                 align-items: flex-start;
                 gap: 15px;
+            }
+
+            .order-section {
+                padding: 16px;
             }
         }
     </style>
@@ -298,9 +338,12 @@
         </div>
 
         <div class="seller-profile">
-            <div class="avatar">S</div>
+            <div class="avatar">
+                {{ strtoupper(substr(auth()->user()->NAMA ?? 'S', 0, 1)) }}
+            </div>
             <div>
-                <strong>Seller ReWear</strong>
+                <strong>{{ auth()->user()->NAMA ?? 'Seller ReWear' }}</strong>
+                <br>
                 <small>Penjual</small>
             </div>
         </div>
@@ -325,19 +368,19 @@
             <div class="stat-card">
                 <div class="stat-icon">▤</div>
                 <p>Total Pesanan</p>
-                <h2>0</h2>
+                <h2>{{ $totalPesanan }}</h2>
             </div>
 
             <div class="stat-card">
                 <div class="stat-icon">◷</div>
                 <p>Menunggu Diproses</p>
-                <h2>0</h2>
+                <h2>{{ $totalProses }}</h2>
             </div>
 
             <div class="stat-card">
                 <div class="stat-icon">✓</div>
                 <p>Pesanan Selesai</p>
-                <h2>0</h2>
+                <h2>{{ $totalSelesai }}</h2>
             </div>
 
         </div>
@@ -346,7 +389,7 @@
 
             <div class="section-header">
                 <h2>Daftar Pesanan</h2>
-                <p>Semua pesanan yang masuk dari pembeli.</p>
+                <p>Pesanan yang memiliki produk milikmu.</p>
             </div>
 
             <div class="table-wrapper">
@@ -357,21 +400,93 @@
                             <th>Pembeli</th>
                             <th>Produk</th>
                             <th>Jumlah</th>
-                            <th>Total Harga</th>
+                            <th>Total Produk Saya</th>
                             <th>Status</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        <tr>
-                            <td colspan="6">
-                                <div class="empty">
-                                    <div class="empty-icon">📦</div>
-                                    <strong>Belum Ada Pesanan</strong>
-                                    <p>Pesanan dari pembeli akan muncul di halaman ini.</p>
-                                </div>
-                            </td>
-                        </tr>
+
+                        @forelse($pesanans as $pesanan)
+
+                            @php
+                                $totalJumlah = 0;
+                                $totalHargaSeller = 0;
+                            @endphp
+
+                            @foreach($pesanan->detailPesanan as $item)
+                                @php
+                                    $jumlah = (int) ($item->JUMLAH ?? 0);
+                                    $harga = (float) ($item->produk->HARGA ?? 0);
+
+                                    $totalJumlah += $jumlah;
+                                    $totalHargaSeller += $harga * $jumlah;
+                                @endphp
+                            @endforeach
+
+                            <tr>
+                                <td>
+                                    <strong>
+                                        #RW-{{ str_pad($pesanan->ID_PESANAN, 4, '0', STR_PAD_LEFT) }}
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    {{ $pesanan->userRewear->NAMA ?? 'Pembeli tidak ditemukan' }}
+                                </td>
+
+                                <td class="product-list">
+                                    @foreach($pesanan->detailPesanan as $item)
+                                        {{ $item->produk->NAMA_PRODUK ?? 'Produk tidak ditemukan' }}
+
+                                        @if(!$loop->last)
+                                            <br>
+                                        @endif
+                                    @endforeach
+                                </td>
+
+                                <td>{{ $totalJumlah }}</td>
+
+                                <td>
+                                    <strong style="color:#805b4b">
+                                        Rp {{ number_format($totalHargaSeller, 0, ',', '.') }}
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    @php
+                                        $statusClass = match($pesanan->STATUS) {
+                                            'Diproses' => 'status-proses',
+                                            'Selesai' => 'status-selesai',
+                                            'Dikirim' => 'status-dikirim',
+                                            'Dibatalkan' => 'status-batal',
+                                            default => 'status-proses',
+                                        };
+                                    @endphp
+
+                                    <span class="status {{ $statusClass }}">
+                                        {{ $pesanan->STATUS ?? 'Belum ada status' }}
+                                    </span>
+                                </td>
+                            </tr>
+
+                        @empty
+
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty">
+                                        <div class="empty-icon">📦</div>
+                                        <strong>Belum Ada Pesanan</strong>
+                                        <p>
+                                            Pesanan untuk produk yang kamu jual
+                                            akan muncul di halaman ini.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+
+                        @endforelse
+
                     </tbody>
                 </table>
             </div>

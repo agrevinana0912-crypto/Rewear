@@ -46,4 +46,14 @@ class UserRewear extends Authenticatable
             'ID_USER'
         );
     }
+
+    // Relasi ke keranjang belanja
+    public function cart()
+    {
+        return $this->hasOne(
+            Cart::class,
+            'user_id',
+            'ID_USER'
+        );
+    }
 }

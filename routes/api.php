@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthApiController;
 use App\Http\Controllers\Api\KategoriApiController;
 use App\Http\Controllers\Api\PesananApiController;
+use App\Http\Controllers\Api\CartApiController;
 
 
 // ==========================================
@@ -81,17 +82,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pesanan/{id}', [PesananApiController::class, 'show'])
         ->whereNumber('id');
 
-
-    // ======================================
-    // KELOLA PESANAN
-    // Untuk Seller dan Admin
-    // ======================================
-
     // GET: Daftar pesanan untuk dikelola
     Route::get('/orders', [PesananApiController::class, 'manageIndex']);
 
     // PATCH: Memperbarui status pesanan
     Route::patch('/orders/{id}/status', [PesananApiController::class, 'updateStatus'])
+        ->whereNumber('id');
+
+});
+
+
+// ==========================================
+// API KERANJANG BELANJA
+// Memerlukan autentikasi Sanctum
+// ==========================================
+
+Route::middleware('auth:sanctum')->group(function () {
+
+    // GET: Melihat isi keranjang
+    Route::get('/cart', [CartApiController::class, 'index']);
+
+    // POST: Menambahkan produk ke keranjang
+    Route::post('/cart', [CartApiController::class, 'store']);
+
+    // PATCH: Mengubah jumlah produk
+    Route::patch('/cart/{id}', [CartApiController::class, 'update'])
+        ->whereNumber('id');
+
+    // DELETE: Menghapus produk dari keranjang
+    Route::delete('/cart/{id}', [CartApiController::class, 'destroy'])
         ->whereNumber('id');
 
 });

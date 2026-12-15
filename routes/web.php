@@ -6,9 +6,11 @@ use App\Http\Controllers\PesananController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\SellerPesananController;
+use App\Http\Controllers\SellerDashboardController;
 use App\Models\Product;
 
-// Halaman utama
+// Halaman Utama
 Route::get('/', function () {
     return redirect()->route('products.index');
 })->name('home');
@@ -27,9 +29,10 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.process');
+
 });
 
-// Halaman khusus USER
+// Dashboard dan fitur khusus USER
 Route::middleware(['auth', 'user.only'])->group(function () {
 
     // Dashboard User
@@ -69,21 +72,32 @@ Route::middleware(['auth', 'user.only'])->group(function () {
     Route::delete('/keranjang/{id}', [CartController::class, 'destroy'])
         ->whereNumber('id')
         ->name('user.keranjang.destroy');
+
 });
 
-// Logout untuk semua role
+// Route khusus SELLER
+Route::middleware(['auth', 'role:seller'])->group(function () {
+
+    // Dashboard Seller
+    Route::get('/seller/dashboard', [SellerDashboardController::class, 'index'])
+        ->name('seller.dashboard');
+
+    // CRUD Produk Seller
+    Route::resource('products', ProductController::class);
+
+    // Pesanan Masuk Seller
+    Route::get('/orders', [SellerPesananController::class, 'index'])
+        ->name('seller.orders');
+
+});
+
+// Logout untuk semua role yang sudah login
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Produk
-Route::resource('products', ProductController::class);
-
-// Pesanan
+// CRUD Pesanan
 Route::resource('pesanan', PesananController::class);
 
-Route::get('/orders', [PesananController::class, 'index'])
-    ->name('seller.orders');
-
-// Kategori
+// CRUD Kategori
 Route::resource('kategori', KategoriController::class);
